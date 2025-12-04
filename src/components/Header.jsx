@@ -1,7 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export default function Header() {
+export default function Header({ onNotificationClick, showNotifications, notificationCount }) {
+    const notifications = [
+        { id: 1, title: 'Project deadline approaching', message: 'Biology Lab Report due in 2 days', time: '2h ago' },
+        { id: 2, title: 'New comment on History Thesis', message: 'Prof. Johnson left feedback', time: '5h ago' },
+        { id: 3, title: 'Team invitation', message: 'You were added to Marketing team', time: '1d ago' },
+    ];
+
     return (
         <header className="sticky top-0 z-10 w-full bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
             <div className="max-w-5xl mx-auto px-4">
@@ -21,6 +27,45 @@ export default function Header() {
                             <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="#">Projects</Link>
                             <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="#">Calendar</Link>
                         </div>
+
+                        {/* Notification button */}
+                        <div className="relative">
+                            <button
+                                onClick={onNotificationClick}
+                                className="relative flex items-center justify-center p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                                aria-label="Notifications"
+                            >
+                                <span className="material-symbols-outlined">notifications</span>
+                                {notificationCount > 0 && (
+                                    <span className="absolute top-1 right-1.5 flex h-2 w-2">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                                    </span>
+                                )}
+                            </button>
+
+                            {/* Notification dropdown */}
+                            {showNotifications && (
+                                <div className="absolute right-0 top-12 w-80 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 z-50">
+                                    <div className="p-4 border-b border-slate-200 dark:border-slate-700">
+                                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</h3>
+                                    </div>
+                                    <div className="max-h-96 overflow-y-auto">
+                                        {notifications.map(notif => (
+                                            <div key={notif.id} className="p-4 border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors">
+                                                <p className="text-sm font-medium text-slate-900 dark:text-white">{notif.title}</p>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{notif.message}</p>
+                                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{notif.time}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="p-3 text-center border-t border-slate-200 dark:border-slate-700">
+                                        <button className="text-xs text-primary hover:underline">View all notifications</button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
                         <div
                             className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10"
                             style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDpRB1bj8KxwGBTolJvH6untJA7PCSQU45xTJopF8EiPt5XK-ZS0gR4mX3Akh6WUKAYdRGv4tsG1zLOjKuxTXe_tRig17Q-mY9t4G23vNyTvyIxeiWeL0iseWAr0FpfuL0CnjxNzAFLZkP-6LxNozlmGFNY1-d64MazAMXTdNEYrBoJfwYcQEg2DKaOKyUpD-_CJ1MhWJ51HKmX1SUttoqdyaHtidY0t8o_rMGWryR5PmnREpQXvavXpFbrnJ7y3w2ZXnPMFboOIJ8")' }}
