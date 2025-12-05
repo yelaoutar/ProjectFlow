@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
 import CreateNewTask from './components/CreateNewTask';
 import Dashboard from './components/Dashboard';
+import CreateNewProject from './pages/create-newProject';
+import ViewTask from './pages/View-Task';
 
 function App() {
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -11,7 +13,7 @@ function App() {
   const [notificationCount, setNotificationCount] = useState(3);
   const notificationRef = useRef(null);
 
-  // Apply dark mode class to html element
+
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -20,7 +22,7 @@ function App() {
     }
   }, [isDarkMode]);
 
-  // Close notifications when clicking outside
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
@@ -41,7 +43,7 @@ function App() {
   const handleNotificationClick = () => {
     setShowNotifications(!showNotifications);
     if (notificationCount > 0) {
-      setNotificationCount(0); // Mark as read
+      setNotificationCount(0);
     }
   };
 
@@ -63,6 +65,8 @@ function App() {
           />
         } />
         <Route path="/create-task" element={<CreateNewTask />} />
+        <Route path="/create-project" element={<CreateNewProject />} />
+        <Route path="/view-task" element={<ViewTask />} />
       </Routes>
     </div>
   );
