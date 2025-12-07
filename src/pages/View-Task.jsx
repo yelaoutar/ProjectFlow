@@ -156,9 +156,9 @@ export default function ViewTask() {
                             <h1 className="text-slate-900 dark:text-slate-50 text-3xl sm:text-4xl font-black leading-tight tracking-[-0.033em]">Website Redesign Project</h1>
                             <p className="text-slate-500 dark:text-slate-400 text-base font-normal leading-normal">Track, manage, and collaborate on project tasks.</p>
                         </div>
-                        <button className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-11 px-6 bg-primary text-slate-50 text-sm font-bold leading-normal tracking-[-0.015em] hover:bg-primary/90 gap-2">
+                        <button onClick={() => navigate('/create-task')} className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-11 px-6 bg-primary text-slate-50 text-sm font-bold leading-normal tracking-[-0.015em] hover:bg-primary/90 gap-2">
                             <span className="material-symbols-outlined text-base">add</span>
-                            <span className="truncate" onClick={() => navigate('/create-task')}>Add Task</span>
+                            <span className="truncate" >Add Task</span>
                         </button>
                     </div>
 

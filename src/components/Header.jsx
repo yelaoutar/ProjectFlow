@@ -1,7 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Header({ onNotificationClick, showNotifications, notificationCount }) {
+    const navigate = useNavigate();
     const notifications = [
         { id: 1, title: 'Project deadline approaching', message: 'Biology Lab Report due in 2 days', time: '2h ago' },
         { id: 2, title: 'New comment on History Thesis', message: 'Prof. Johnson left feedback', time: '5h ago' },
@@ -67,7 +68,8 @@ export default function Header({ onNotificationClick, showNotifications, notific
                         </div>
 
                         <div
-                            className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10"
+                            onClick={() => navigate('/profile')}
+                            className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 cursor-pointer"
                             style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDpRB1bj8KxwGBTolJvH6untJA7PCSQU45xTJopF8EiPt5XK-ZS0gR4mX3Akh6WUKAYdRGv4tsG1zLOjKuxTXe_tRig17Q-mY9t4G23vNyTvyIxeiWeL0iseWAr0FpfuL0CnjxNzAFLZkP-6LxNozlmGFNY1-d64MazAMXTdNEYrBoJfwYcQEg2DKaOKyUpD-_CJ1MhWJ51HKmX1SUttoqdyaHtidY0t8o_rMGWryR5PmnREpQXvavXpFbrnJ7y3w2ZXnPMFboOIJ8")' }}
                         ></div>
                     </div>
