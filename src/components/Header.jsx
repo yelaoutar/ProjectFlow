@@ -1,13 +1,42 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { setHeaderViews } from '../store/headerViews';
+const { setShowOtherTabs } = setHeaderViews;
 
-export default function Header({ onNotificationClick, showNotifications, notificationCount }) {
+const getProjectIdFromPath = (pathname) => {
+    const match = pathname.match(/\/(view-task|chat)\/(\d+)/);
+    return match ? match[2] : null;
+};
+
+const getTimeAgo = (dateString) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const seconds = Math.floor((now - date) / 1000);
+
+    if (seconds < 60) return 'Just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+    return `${Math.floor(seconds / 86400)}d ago`;
+};
+
+export default function Header({ onNotificationClick, showNotifications, notificationCount, onMarkAllRead }) {
+    const profile = useSelector((state) => state.profile.profile);
+    const dispatch = useDispatch();
+    const showOtherTabs = useSelector((state) => state.headerViews?.showOtherTabs ?? false);
+    const notifications = useSelector((state) => state.notifications.notifications);
     const navigate = useNavigate();
-    const notifications = [
-        { id: 1, title: 'Project deadline approaching', message: 'Biology Lab Report due in 2 days', time: '2h ago' },
-        { id: 2, title: 'New comment on History Thesis', message: 'Prof. Johnson left feedback', time: '5h ago' },
-        { id: 3, title: 'Team invitation', message: 'You were added to Marketing team', time: '1d ago' },
-    ];
+    const location = useLocation();
+    const projectId = getProjectIdFromPath(location.pathname);
+
+    // Show/hide tabs based on route
+    useEffect(() => {
+        if (location.pathname === '/') {
+            dispatch(setShowOtherTabs(false));
+        } else if (location.pathname.startsWith('/view-task/') || location.pathname.startsWith('/chat/')) {
+            dispatch(setShowOtherTabs(true));
+        }
+    }, [location.pathname, dispatch]);
 
     return (
         <header className="sticky top-0 z-10 w-full bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
@@ -23,9 +52,13 @@ export default function Header({ onNotificationClick, showNotifications, notific
                     </div>
                     <div className="flex flex-1 justify-end gap-4">
                         <div className="hidden sm:flex items-center gap-6">
-                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/">Dashboard</Link>
-                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/create-task">Tasks</Link>
-                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="#">Projects</Link>
+                            <Link onClick={() => dispatch(setShowOtherTabs(false))} className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/">Dashboard</Link>
+                            {showOtherTabs && projectId && (
+                                <>
+                                    <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/view-task/${projectId}`}>Tasks</Link>
+                                    <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/chat/${projectId}`}>Room</Link>
+                                </>
+                            )}
                             <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="#">Calendar</Link>
                         </div>
 
@@ -45,23 +78,41 @@ export default function Header({ onNotificationClick, showNotifications, notific
                                 )}
                             </button>
 
-                            {/* Notification dropdown */}
                             {showNotifications && (
                                 <div className="absolute right-0 top-12 w-80 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 z-50">
-                                    <div className="p-4 border-b border-slate-200 dark:border-slate-700">
+                                    <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                                         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</h3>
+                                        {notificationCount > 0 && (
+                                            <button
+                                                onClick={onMarkAllRead}
+                                                className="text-xs text-primary hover:underline"
+                                            >
+                                                Mark all as read
+                                            </button>
+                                        )}
                                     </div>
                                     <div className="max-h-96 overflow-y-auto">
-                                        {notifications.map(notif => (
-                                            <div key={notif.id} className="p-4 border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors">
-                                                <p className="text-sm font-medium text-slate-900 dark:text-white">{notif.title}</p>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{notif.message}</p>
-                                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{notif.time}</p>
+                                        {notifications.length === 0 ? (
+                                            <div className="p-6 text-center">
+                                                <span className="material-symbols-outlined text-3xl text-slate-300 dark:text-slate-600">notifications_off</span>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">No notifications yet</p>
                                             </div>
-                                        ))}
-                                    </div>
-                                    <div className="p-3 text-center border-t border-slate-200 dark:border-slate-700">
-                                        <button className="text-xs text-primary hover:underline">View all notifications</button>
+                                        ) : (
+                                            notifications.map(notif => (
+                                                <div
+                                                    key={notif.id}
+                                                    className={`p-4 border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 cursor-pointer transition-colors ${!notif.is_read ? 'bg-primary/5 dark:bg-primary/10' : ''}`}
+                                                >
+                                                    <div className="flex items-start gap-3">
+                                                        <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${!notif.is_read ? 'bg-primary' : 'bg-transparent'}`}></div>
+                                                        <div className="flex-1">
+                                                            <p className="text-sm text-slate-900 dark:text-white">{notif.message}</p>
+                                                            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{getTimeAgo(notif.created_at)}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -69,9 +120,13 @@ export default function Header({ onNotificationClick, showNotifications, notific
 
                         <div
                             onClick={() => navigate('/profile')}
-                            className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 cursor-pointer"
-                            style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDpRB1bj8KxwGBTolJvH6untJA7PCSQU45xTJopF8EiPt5XK-ZS0gR4mX3Akh6WUKAYdRGv4tsG1zLOjKuxTXe_tRig17Q-mY9t4G23vNyTvyIxeiWeL0iseWAr0FpfuL0CnjxNzAFLZkP-6LxNozlmGFNY1-d64MazAMXTdNEYrBoJfwYcQEg2DKaOKyUpD-_CJ1MhWJ51HKmX1SUttoqdyaHtidY0t8o_rMGWryR5PmnREpQXvavXpFbrnJ7y3w2ZXnPMFboOIJ8")' }}
-                        ></div>
+                            className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 cursor-pointer bg-gray-200 dark:bg-gray-700 flex items-center justify-center"
+                            style={{ backgroundImage: profile.profile_img ? `url("${profile.profile_img}")` : 'none' }}
+                        >
+                            {!profile.profile_img && (
+                                <span className="material-symbols-outlined text-gray-400 text-xl">person</span>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Outlet } from 'react-router-dom';
 import Header from './components/Header';
 import CreateNewTask from './components/CreateNewTask';
 import Dashboard from './components/Dashboard';
@@ -12,15 +12,69 @@ import PrivateRoute from './pages/ProtectedRoutes';
 import { AuthContext } from './store/authContext';
 import { useContext } from 'react';
 import { Navigate } from 'react-router-dom';
+import InvitationPage from './pages/InvitationPage';
+import ChatRoom from './pages/chatRoom';
+import { useDispatch, useSelector } from 'react-redux';
+import { notificationActions } from './store/notifications';
+import { getNotifications, markAllNotificationsRead } from './api/getNotifications';
+import { io } from 'socket.io-client';
 
-function App() {
+function ProtectedLayout() {
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [notificationCount, setNotificationCount] = useState(3);
   const notificationRef = useRef(null);
-  const location = useLocation();
-  const { isAuthenticated } = useContext(AuthContext);
+  const socketRef = useRef(null);
+  const dispatch = useDispatch();
+  const unreadCount = useSelector((state) => state.notifications.unreadCount);
+  const token = localStorage.getItem('token');
 
+  // Fetch notifications on mount
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchNotifications = async () => {
+      try {
+        const response = await getNotifications(token);
+        dispatch(notificationActions.setNotifications(response.data));
+      } catch (error) {
+        console.error('Error fetching notifications:', error);
+        dispatch(notificationActions.setLoading(false));
+      }
+    };
+
+    fetchNotifications();
+  }, [token, dispatch]);
+
+  // Setup socket for real-time notifications
+  useEffect(() => {
+    if (!token) return;
+
+    const socket = io('http://localhost:3000', {
+      auth: { token }
+    });
+
+    socket.on('connect', () => {
+      console.log('Notification socket connected');
+      socket.emit('joinUser');
+    });
+
+    socket.on('notification', (notification) => {
+      console.log('New notification received:', notification);
+      dispatch(notificationActions.addNotification({
+        id: Date.now(),
+        message: notification.message,
+        is_read: false,
+        created_at: new Date().toISOString()
+      }));
+    });
+
+    socketRef.current = socket;
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [token, dispatch]);
+
+  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
@@ -34,48 +88,56 @@ function App() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showNotifications]);
 
-  const handleCreateProject = () => {
-    setShowCreateModal(true);
-  };
-
   const handleNotificationClick = () => {
     setShowNotifications(!showNotifications);
-    if (notificationCount > 0) {
-      setNotificationCount(0);
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllNotificationsRead(token);
+      dispatch(notificationActions.markAllAsRead());
+    } catch (error) {
+      console.error('Error marking notifications as read:', error);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden bg-background-light dark:bg-background-dark font-display">
-      {location.pathname !== '/register' && location.pathname !== '/login' && (
+    <PrivateRoute>
+      <div className="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden bg-background-light dark:bg-background-dark font-display">
         <div ref={notificationRef}>
           <Header
             onNotificationClick={handleNotificationClick}
             showNotifications={showNotifications}
-            notificationCount={notificationCount}
+            notificationCount={unreadCount}
+            onMarkAllRead={handleMarkAllRead}
           />
         </div>
-      )}
-      <Routes>
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <Login />} />
+        <Outlet />
+      </div>
+    </PrivateRoute>
+  );
+}
+
+function App() {
+  const { isAuthenticated } = useContext(AuthContext);
+
+  return (
+    <Routes>
+
+      <Route path="/register" element={<Register />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <Login />} />
 
 
-        <Route path="/" element={
-          <PrivateRoute>
-            <Dashboard
-              onCreateProject={handleCreateProject}
-              showCreateModal={showCreateModal}
-              onCloseModal={() => setShowCreateModal(false)}
-            />
-          </PrivateRoute>
-        } />
-        <Route path="/create-task" element={<PrivateRoute><CreateNewTask /></PrivateRoute>} />
-        <Route path="/create-project" element={<PrivateRoute><CreateNewProject /></PrivateRoute>} />
-        <Route path="/view-task" element={<PrivateRoute><ViewTask /></PrivateRoute>} />
-        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-      </Routes>
-    </div>
+      <Route element={<ProtectedLayout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/accept/:id" element={<InvitationPage />} />
+        <Route path="/create-task" element={<CreateNewTask />} />
+        <Route path="/create-project" element={<CreateNewProject />} />
+        <Route path="/view-task/:projectId" element={<ViewTask />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/chat/:projectId" element={<ChatRoom />} />
+      </Route>
+    </Routes>
   );
 }
 

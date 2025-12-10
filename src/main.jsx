@@ -4,13 +4,18 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './store/authContext';
+import { Provider } from 'react-redux';
+import { store } from './store/index';
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
+
+
+  <BrowserRouter>
+    <AuthProvider>
+      <Provider store={store}>
         <App />
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
+      </Provider>
+    </AuthProvider>
+  </BrowserRouter>
+
 )
