@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import ViewToggle from './ViewToggle';
 import ProjectCard from './ProjectCard';
+import ProjectListItem from './ProjectListItem';
 import Spinner from './Spinner';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -9,6 +11,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const projects = useSelector((state) => state.projects.projects);
   const isLoading = useSelector((state) => state.projects.isLoading);
+  const [viewMode, setViewMode] = useState('card');
 
   if (isLoading) {
     return (
@@ -40,7 +43,7 @@ const Dashboard = () => {
           </button>
         </div>
 
-        <ViewToggle />
+        <ViewToggle activeView={viewMode} onViewChange={setViewMode} />
 
         {projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-4">
@@ -59,7 +62,7 @@ const Dashboard = () => {
               Create Your First Project
             </button>
           </div>
-        ) : (
+        ) : viewMode === 'card' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 md:gap-6">
             {projects.map(project => (
               <ProjectCard
@@ -68,7 +71,21 @@ const Dashboard = () => {
                 title={project.name}
                 course={project.tag}
                 dueDate={new Date(project.due_date).toLocaleDateString()}
-                progress={0}
+                imageUrl={project.image_url}
+                leaderName={project.users.full_name}
+                leaderImage={project.users.profile_img}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {projects.map(project => (
+              <ProjectListItem
+                key={project.id}
+                id={project.id}
+                title={project.name}
+                course={project.tag}
+                dueDate={new Date(project.due_date).toLocaleDateString()}
                 imageUrl={project.image_url}
                 leaderName={project.users.full_name}
                 leaderImage={project.users.profile_img}

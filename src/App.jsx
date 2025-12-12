@@ -16,9 +16,11 @@ import InvitationPage from './pages/InvitationPage';
 import ChatRoom from './pages/chatRoom';
 import { useDispatch, useSelector } from 'react-redux';
 import { notificationActions } from './store/notifications';
+import { chatNotificationActions } from './store/chatNotifications';
+import { setProjects } from './store/projects';
 import { getNotifications, markAllNotificationsRead } from './api/getNotifications';
 import { io } from 'socket.io-client';
-
+import Calendar from './components/Calendar';
 function ProtectedLayout() {
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationRef = useRef(null);
@@ -27,7 +29,7 @@ function ProtectedLayout() {
   const unreadCount = useSelector((state) => state.notifications.unreadCount);
   const token = localStorage.getItem('token');
 
-  // Fetch notifications on mount
+
   useEffect(() => {
     if (!token) return;
 
@@ -44,7 +46,7 @@ function ProtectedLayout() {
     fetchNotifications();
   }, [token, dispatch]);
 
-  // Setup socket for real-time notifications
+
   useEffect(() => {
     if (!token) return;
 
@@ -65,6 +67,14 @@ function ProtectedLayout() {
         is_read: false,
         created_at: new Date().toISOString()
       }));
+      // Also refresh projects to get updated member data
+      dispatch(setProjects.triggerRefresh());
+    });
+
+    // Listen for new chat messages (sent to user's personal room)
+    socket.on('chatNotification', ({ projectId }) => {
+      console.log('New chat message in project:', projectId);
+      dispatch(chatNotificationActions.addUnreadMessage(projectId));
     });
 
     socketRef.current = socket;
@@ -74,7 +84,7 @@ function ProtectedLayout() {
     };
   }, [token, dispatch]);
 
-  // Close dropdown when clicking outside
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
@@ -136,6 +146,7 @@ function App() {
         <Route path="/view-task/:projectId" element={<ViewTask />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/chat/:projectId" element={<ChatRoom />} />
+        <Route path="/calendar" element={<Calendar />} />
       </Route>
     </Routes>
   );

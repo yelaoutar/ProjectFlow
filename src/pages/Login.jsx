@@ -88,7 +88,7 @@ export default function Login() {
                                     <button className="flex items-center justify-center w-full h-14 px-6 mt-4 rounded-lg bg-primary text-white text-base font-bold leading-normal shadow-sm hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary/50 dark:focus:ring-offset-background-dark">Log In</button>
 
                                     <p className="text-slate-500 dark:text-slate-400 text-sm font-normal text-center mt-4">
-                                        Don't have an account? <a className="font-bold text-primary underline hover:text-primary/80" href="#">Sign up</a>
+                                        Don't have an account? <a onClick={() => navigate('/register')} className="font-bold text-primary underline hover:text-primary/80" href="#">Sign up</a>
                                     </p>
                                 </form>
                             </div>

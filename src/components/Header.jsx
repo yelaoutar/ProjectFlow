@@ -25,11 +25,14 @@ export default function Header({ onNotificationClick, showNotifications, notific
     const dispatch = useDispatch();
     const showOtherTabs = useSelector((state) => state.headerViews?.showOtherTabs ?? false);
     const notifications = useSelector((state) => state.notifications.notifications);
+    const unreadMessages = useSelector((state) => state.chatNotifications.unreadMessages);
     const navigate = useNavigate();
     const location = useLocation();
     const projectId = getProjectIdFromPath(location.pathname);
 
-    // Show/hide tabs based on route
+    // Get unread count for current project
+    const chatUnreadCount = projectId ? (unreadMessages[projectId] || 0) : 0;
+
     useEffect(() => {
         if (location.pathname === '/') {
             dispatch(setShowOtherTabs(false));
@@ -56,13 +59,20 @@ export default function Header({ onNotificationClick, showNotifications, notific
                             {showOtherTabs && projectId && (
                                 <>
                                     <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/view-task/${projectId}`}>Tasks</Link>
-                                    <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/chat/${projectId}`}>Room</Link>
+                                    <Link className="relative text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/chat/${projectId}`}>
+                                        Room
+                                        {chatUnreadCount > 0 && (
+                                            <span className="absolute -top-1 -right-3 flex h-2 w-2">
+                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                                            </span>
+                                        )}
+                                    </Link>
                                 </>
                             )}
-                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="#">Calendar</Link>
+                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/calendar">Calendar</Link>
                         </div>
 
-                        {/* Notification button */}
                         <div className="relative">
                             <button
                                 onClick={onNotificationClick}

@@ -1,89 +1,156 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useContext, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-
-const initialData = {
-    tasks: {
-        'task-1': {
-            id: 'task-1',
-            title: 'Create wireframes for the new homepage',
-            priority: 'High Priority',
-            tags: ['Design'],
-            date: 'Dec 15',
-            avatars: [
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuDpRB1bj8KxwGBTolJvH6untJA7PCSQU45xTJopF8EiPt5XK-ZS0gR4mX3Akh6WUKAYdRGv4tsG1zLOjKuxTXe_tRig17Q-mY9t4G23vNyTvyIxeiWeL0iseWAr0FpfuL0CnjxNzAFLZkP-6LxNozlmGFNY1-d64MazAMXTdNEYrBoJfwYcQEg2DKaOKyUpD-_CJ1MhWJ51HKmX1SUttoqdyaHtidY0t8o_rMGWryR5PmnREpQXvavXpFbrnJ7y3w2ZXnPMFboOIJ8',
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuBrErBgVZZhO1GJ_Yq3_YKeEN-8q9r5F6nO5SVmhItm_hQtc8HHSYAmcMjxMFHGcEuEas4K8S5y27rgux0DCE2Xmrqt6UwOapfgL2PQG1hdf1wNh_rjGzCFxqUi57-J690bsqgqQWNgtnOazgivZ9jW3REkZThA-WkRP-nOTn_-hvYjblsNOeVnL_Ok9oj1DxeAkS10mogAi9G-06Obi5P-UBHAhtPbnAa3jSJSKQFBQvR36FSOnkOCBX_zFneBTQ8rxrOeALGOSgI'
-            ]
-        },
-        'task-2': {
-            id: 'task-2',
-            title: 'Develop user authentication flow',
-            priority: 'Medium Priority',
-            tags: ['Development'],
-            date: 'Dec 20',
-            avatars: [
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuBVLYppM-r3enzteZDgwRI82e6-1qHkSV_hOkOOKD89V19gB6GIxtjFJO7tiOY1AKzSHTF7gRjxeD4Cok6XdMi3hF-odjmyU4upK3RTWHMlQy-GPmT1562YWtNCAGc8YansDsgIQmufMeL_5KurM_DweCf7cBLrqr79IM_TYvwVbXXrwgCFtiU2Hqw-0-3D7Y1acBRCgphzEUvVPkixNvvgkbEoOVuJqIIX6AFKudrntrXlvYdiRALq1G0J7Jt6pXrfHQxfZuWAEHc'
-            ]
-        },
-        'task-3': {
-            id: 'task-3',
-            title: 'Setup project repository on GitHub',
-            priority: 'Low Priority',
-            tags: [],
-            date: 'Dec 12',
-            avatars: [
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuADhCRQX4dkOkVkOKohejyNKhFO-sFUHHS1rSr62ZYrGrYhmWTlbyIYQCdyxfrXJeOAlLKd8Rt8okbNVPbegQqQd13jjDtG4VONK5jmgHTFUtgm0RF5eiCK58TxDpKEO-I_-Afe-p05ESP3Ues0Q6w3jgznS6n-3LJ1xLztVBoTzLVlt7zbWaOQTE46plIobi6qiLpATTEzVcmebalo78dnfYv-R8JzLwQSLR2syaV57uX6W1adDN7mzgAhzrd8couecCZzC0325xQ'
-            ]
-        },
-        'task-4': {
-            id: 'task-4',
-            title: 'Define project scope and goals',
-            priority: 'High Priority',
-            tags: [],
-            date: 'Dec 1',
-            avatars: [
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuDpRB1bj8KxwGBTolJvH6untJA7PCSQU45xTJopF8EiPt5XK-ZS0gR4mX3Akh6WUKAYdRGv4tsG1zLOjKuxTXe_tRig17Q-mY9t4G23vNyTvyIxeiWeL0iseWAr0FpfuL0CnjxNzAFLZkP-6LxNozlmGFNY1-d64MazAMXTdNEYrBoJfwYcQEg2DKaOKyUpD-_CJ1MhWJ51HKmX1SUttoqdyaHtidY0t8o_rMGWryR5PmnREpQXvavXpFbrnJ7y3w2ZXnPMFboOIJ8'
-            ]
-        }
-    },
-    columns: {
-        'todo': {
-            id: 'todo',
-            title: 'To Do',
-            taskIds: ['task-1', 'task-2']
-        },
-        'in-progress': {
-            id: 'in-progress',
-            title: 'In Progress',
-            taskIds: ['task-3']
-        },
-        'done': {
-            id: 'done',
-            title: 'Done',
-            taskIds: ['task-4']
-        }
-    },
-    columnOrder: ['todo', 'in-progress', 'done']
-};
+import { jwtDecode } from 'jwt-decode';
+import { AuthContext } from '../store/authContext';
+import getTasks from '../api/getTasks';
+import updateTaskStatus from '../api/updateTaskStatus';
+import Spinner from '../components/Spinner';
 
 const getPriorityColor = (priority) => {
-    if (priority.includes('High')) return 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400';
-    if (priority.includes('Medium')) return 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400';
-    if (priority.includes('Low')) return 'bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400';
+    if (!priority) return 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400';
+    const p = priority.toLowerCase();
+    if (p === 'high') return 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400';
+    if (p === 'medium') return 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400';
+    if (p === 'low') return 'bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400';
     return 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400';
 };
 
-const getTagColor = (tag) => {
-    if (tag === 'Design') return 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300';
-    if (tag === 'Development') return 'bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400';
-    return 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400';
+const getTagColor = (index) => {
+    const colors = [
+        'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300',
+        'bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400',
+        'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
+        'bg-pink-500/10 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400',
+    ];
+    return colors[index % colors.length];
+};
+
+const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
 
 export default function ViewTask() {
     const navigate = useNavigate();
-    const [data, setData] = useState(initialData);
+    const { projectId } = useParams();
+    const { token } = useContext(AuthContext);
+    const projects = useSelector((state) => state.projects.projects);
 
-    const onDragEnd = (result) => {
+    const [tasks, setTasks] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    // Get current user ID from token
+    const currentUserId = useMemo(() => {
+        if (!token) return null;
+        try {
+            const decoded = jwtDecode(token);
+            return decoded.id || decoded.userId || decoded.sub;
+        } catch {
+            return null;
+        }
+    }, [token]);
+
+    // Get project info
+    const project = useMemo(() => {
+        return projects.find(p => p.id === parseInt(projectId));
+    }, [projects, projectId]);
+
+    // Check if current user is the project leader
+    const isProjectLeader = useMemo(() => {
+        if (!project || !currentUserId) return false;
+        return project.users?.id === currentUserId;
+    }, [project, currentUserId]);
+
+    // Get all members for avatar display
+    const getMemberById = (userId) => {
+        if (!project) return null;
+        if (project.users?.id === userId) return project.users;
+        const member = project.project_member?.find(m => m.user_id === userId);
+        return member?.users || null;
+    };
+
+    // Fetch tasks on mount
+    useEffect(() => {
+        const fetchTasks = async () => {
+            if (!projectId || !token) return;
+            setIsLoading(true);
+            try {
+                const response = await getTasks(token, projectId);
+                const tasksData = Array.isArray(response.data) ? response.data : response.data.tasks || [];
+                setTasks(tasksData);
+            } catch (error) {
+                console.error('Error fetching tasks:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchTasks();
+    }, [projectId, token]);
+
+    // Transform tasks into kanban board structure
+    const data = useMemo(() => {
+        const taskMap = {};
+        const todoIds = [];
+        const inProgressIds = [];
+        const doneIds = [];
+
+        tasks.forEach(task => {
+            const taskId = `task-${task.id}`;
+            const assignedUser = getMemberById(task.assigned_to);
+
+            // Parse tags - handle both array and string formats
+            let tagsArray = [];
+            if (Array.isArray(task.tags)) {
+                tagsArray = task.tags;
+            } else if (typeof task.tags === 'string' && task.tags) {
+                tagsArray = task.tags.split(',').filter(t => t.trim());
+            }
+
+            taskMap[taskId] = {
+                id: taskId,
+                originalId: task.id,
+                title: task.titre,
+                priority: task.priority,
+                tags: tagsArray,
+                date: formatDate(task.deadline),
+                assignedUser: assignedUser,
+                assignedTo: task.assigned_to,
+                status: task.status
+            };
+
+            // Sort tasks into columns based on status
+            const status = (task.status || 'TO-DO').toUpperCase();
+            if (status === 'DONE' || status === 'COMPLETED') {
+                doneIds.push(taskId);
+            } else if (status === 'IN-PROGRESS' || status === 'IN PROGRESS') {
+                inProgressIds.push(taskId);
+            } else {
+                todoIds.push(taskId);
+            }
+        });
+
+        return {
+            tasks: taskMap,
+            columns: {
+                'todo': { id: 'todo', title: 'To Do', taskIds: todoIds },
+                'in-progress': { id: 'in-progress', title: 'In Progress', taskIds: inProgressIds },
+                'done': { id: 'done', title: 'Done', taskIds: doneIds }
+            },
+            columnOrder: ['todo', 'in-progress', 'done']
+        };
+    }, [tasks, project]);
+
+    // Map column id to status for API
+    const columnToStatus = {
+        'todo': 'TO-DO',
+        'in-progress': 'IN-PROGRESS',
+        'done': 'DONE'
+    };
+
+    const onDragEnd = async (result) => {
         const { destination, source, draggableId } = result;
 
         if (!destination) return;
@@ -95,57 +162,47 @@ export default function ViewTask() {
             return;
         }
 
-        const start = data.columns[source.droppableId];
-        const finish = data.columns[destination.droppableId];
+        // Get the task and update its status
+        const task = data.tasks[draggableId];
+        if (!task) return;
 
-        if (start === finish) {
-            const newTaskIds = Array.from(start.taskIds);
-            newTaskIds.splice(source.index, 1);
-            newTaskIds.splice(destination.index, 0, draggableId);
+        const newStatus = columnToStatus[destination.droppableId];
+        const oldStatus = task.status;
 
-            const newColumn = {
-                ...start,
-                taskIds: newTaskIds,
-            };
+        // Optimistically update UI
+        setTasks(prevTasks =>
+            prevTasks.map(t =>
+                t.id === task.originalId
+                    ? { ...t, status: newStatus }
+                    : t
+            )
+        );
 
-            const newState = {
-                ...data,
-                columns: {
-                    ...data.columns,
-                    [newColumn.id]: newColumn,
-                },
-            };
-
-            setData(newState);
-            return;
+        // Call API to update task status on backend
+        try {
+            await updateTaskStatus(token, task.originalId, newStatus);
+        } catch (error) {
+            console.error('Failed to update task status:', error);
+            // Revert on error
+            setTasks(prevTasks =>
+                prevTasks.map(t =>
+                    t.id === task.originalId
+                        ? { ...t, status: oldStatus }
+                        : t
+                )
+            );
         }
-
-        // Moving from one list to another
-        const startTaskIds = Array.from(start.taskIds);
-        startTaskIds.splice(source.index, 1);
-        const newStart = {
-            ...start,
-            taskIds: startTaskIds,
-        };
-
-        const finishTaskIds = Array.from(finish.taskIds);
-        finishTaskIds.splice(destination.index, 0, draggableId);
-        const newFinish = {
-            ...finish,
-            taskIds: finishTaskIds,
-        };
-
-        const newState = {
-            ...data,
-            columns: {
-                ...data.columns,
-                [newStart.id]: newStart,
-                [newFinish.id]: newFinish,
-            },
-        };
-
-        setData(newState);
     };
+
+    if (isLoading) {
+        return (
+            <main className="flex-1 w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+                <div className="flex items-center justify-center h-[60vh]">
+                    <Spinner size="lg" text="Loading tasks..." />
+                </div>
+            </main>
+        );
+    }
 
     return (
         <main className="flex-1 w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
@@ -153,13 +210,17 @@ export default function ViewTask() {
                 <div className="flex flex-col gap-10">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-[96%] mx-auto">
                         <div className="flex flex-col gap-2">
-                            <h1 className="text-slate-900 dark:text-slate-50 text-3xl sm:text-4xl font-black leading-tight tracking-[-0.033em]">Website Redesign Project</h1>
+                            <h1 className="text-slate-900 dark:text-slate-50 text-3xl sm:text-4xl font-black leading-tight tracking-[-0.033em]">
+                                {project?.name || 'Project Tasks'}
+                            </h1>
                             <p className="text-slate-500 dark:text-slate-400 text-base font-normal leading-normal">Track, manage, and collaborate on project tasks.</p>
                         </div>
-                        <button onClick={() => navigate('/create-task')} className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-11 px-6 bg-primary text-slate-50 text-sm font-bold leading-normal tracking-[-0.015em] hover:bg-primary/90 gap-2">
-                            <span className="material-symbols-outlined text-base">add</span>
-                            <span className="truncate" >Add Task</span>
-                        </button>
+                        {isProjectLeader && (
+                            <button onClick={() => navigate('/create-task')} className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-11 px-6 bg-primary text-slate-50 text-sm font-bold leading-normal tracking-[-0.015em] hover:bg-primary/90 gap-2">
+                                <span className="material-symbols-outlined text-base">add</span>
+                                <span className="truncate">Add Task</span>
+                            </button>
+                        )}
                     </div>
 
                     <DragDropContext onDragEnd={onDragEnd}>
@@ -181,52 +242,72 @@ export default function ViewTask() {
                                                     ref={provided.innerRef}
                                                     className="flex flex-col gap-4 min-h-[100px]"
                                                 >
-                                                    {tasks.map((task, index) => (
-                                                        <Draggable key={task.id} draggableId={task.id} index={index}>
-                                                            {(provided, snapshot) => (
-                                                                <div
-                                                                    ref={provided.innerRef}
-                                                                    {...provided.draggableProps}
-                                                                    {...provided.dragHandleProps}
-                                                                    style={{
-                                                                        ...provided.draggableProps.style,
-                                                                        opacity: snapshot.isDragging ? 0.8 : 1,
-                                                                    }}
-                                                                    className={`bg-white dark:bg-background-dark/50 rounded-lg p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col gap-3 ${column.id === 'done' ? 'opacity-70' : ''}`}
-                                                                >
-                                                                    <div className="flex items-start justify-between">
-                                                                        <h4 className={`text-slate-900 dark:text-slate-200 text-base font-semibold leading-normal ${column.id === 'done' ? 'line-through' : ''}`}>{task.title}</h4>
-                                                                        <button className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
-                                                                            <span className="material-symbols-outlined text-xl">more_vert</span>
-                                                                        </button>
-                                                                    </div>
-                                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                                        {task.priority && (
-                                                                            <span className={`flex items-center gap-1.5 py-1 px-2.5 rounded-full text-xs font-medium ${getPriorityColor(task.priority)}`}>
-                                                                                {task.priority}
-                                                                            </span>
+                                                    {tasks.map((task, index) => {
+                                                        const isDragDisabled = task.assignedTo !== currentUserId;
+                                                        return (
+                                                            <Draggable key={task.id} draggableId={task.id} index={index} isDragDisabled={isDragDisabled}>
+                                                                {(provided, snapshot) => (
+                                                                    <div
+                                                                        ref={provided.innerRef}
+                                                                        {...provided.draggableProps}
+                                                                        {...provided.dragHandleProps}
+                                                                        style={{
+                                                                            ...provided.draggableProps.style,
+                                                                            opacity: snapshot.isDragging ? 0.8 : 1,
+                                                                        }}
+                                                                        title={isDragDisabled ? "You can only drag tasks assigned to you" : ""}
+                                                                        className={`bg-white dark:bg-background-dark/50 rounded-lg p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col gap-3 ${column.id === 'done' ? 'opacity-70' : ''}`}
+                                                                    >
+                                                                        {isDragDisabled && (
+                                                                            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-1 rounded-md -mt-1 -mx-1 mb-1">
+                                                                                <span className="material-symbols-outlined text-sm">info</span>
+                                                                                <span>You can only move your own tasks</span>
+                                                                            </div>
                                                                         )}
-                                                                        {task.tags.map((tag, i) => (
-                                                                            <span key={i} className={`flex items-center gap-1.5 py-1 px-2.5 rounded-full text-xs font-medium ${getTagColor(tag)}`}>
-                                                                                {tag}
-                                                                            </span>
-                                                                        ))}
-                                                                    </div>
-                                                                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
-                                                                        <div className="flex items-center -space-x-2">
-                                                                            {task.avatars.map((avatar, i) => (
-                                                                                <div key={i} className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-6 ring-2 ring-white dark:ring-background-dark/50" style={{ backgroundImage: `url("${avatar}")` }}></div>
+                                                                        <div className="flex items-start justify-between">
+                                                                            <h4 className={`text-slate-900 dark:text-slate-200 text-base font-semibold leading-normal ${column.id === 'done' ? 'line-through' : ''}`}>{task.title}</h4>
+                                                                            <button className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                                                                                <span className="material-symbols-outlined text-xl">more_vert</span>
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                                            {task.priority && (
+                                                                                <span className={`flex items-center gap-1.5 py-1 px-2.5 rounded-full text-xs font-medium capitalize ${getPriorityColor(task.priority)}`}>
+                                                                                    {task.priority} Priority
+                                                                                </span>
+                                                                            )}
+                                                                            {task.tags && task.tags.map((tag, i) => (
+                                                                                <span key={i} className={`flex items-center gap-1.5 py-1 px-2.5 rounded-full text-xs font-medium ${getTagColor(i)}`}>
+                                                                                    {tag}
+                                                                                </span>
                                                                             ))}
                                                                         </div>
-                                                                        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                                                                            <span className="material-symbols-outlined text-base">calendar_today</span>
-                                                                            <span className="text-xs font-medium leading-normal">{task.date}</span>
+                                                                        <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+                                                                            <div className="flex items-center -space-x-2">
+                                                                                {task.assignedUser && (
+                                                                                    <div
+                                                                                        className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-6 ring-2 ring-white dark:ring-background-dark/50 flex items-center justify-center bg-slate-200 dark:bg-slate-700"
+                                                                                        style={task.assignedUser.profile_img ? { backgroundImage: `url("${task.assignedUser.profile_img}")` } : {}}
+                                                                                        title={task.assignedUser.full_name}
+                                                                                    >
+                                                                                        {!task.assignedUser.profile_img && (
+                                                                                            <span className="material-symbols-outlined text-xs text-slate-500">person</span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                            {task.date && (
+                                                                                <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                                                                                    <span className="material-symbols-outlined text-base">calendar_today</span>
+                                                                                    <span className="text-xs font-medium leading-normal">{task.date}</span>
+                                                                                </div>
+                                                                            )}
                                                                         </div>
                                                                     </div>
-                                                                </div>
-                                                            )}
-                                                        </Draggable>
-                                                    ))}
+                                                                )}
+                                                            </Draggable>
+                                                        );
+                                                    })}
                                                     {provided.placeholder}
                                                 </div>
                                             )}

@@ -1,13 +1,43 @@
-import React from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { setHeaderViews } from '../store/headerViews';
 import { setActiveProject } from '../store/activeProject';
+import { AuthContext } from '../store/authContext';
+import getTasks from '../api/getTasks';
+
 const { setShowOtherTabs } = setHeaderViews;
 
-const ProjectCard = ({ id, title, course, dueDate, progress, imageUrl, leaderName, leaderImage }) => {
+const ProjectCard = ({ id, title, course, dueDate, imageUrl, leaderName, leaderImage }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { token } = useContext(AuthContext);
+  const [progress, setProgress] = useState(0);
+
+  // Fetch tasks and calculate progress
+  useEffect(() => {
+    const fetchAndCalculateProgress = async () => {
+      if (!id || !token) return;
+      try {
+        const response = await getTasks(token, id);
+        const tasks = Array.isArray(response.data) ? response.data : response.data.tasks || [];
+
+        if (tasks.length > 0) {
+          const doneTasks = tasks.filter(t => {
+            const status = (t.status || 'TO-DO').toUpperCase();
+            return status === 'DONE' || status === 'COMPLETED';
+          }).length;
+          setProgress(Math.round((doneTasks / tasks.length) * 100));
+        } else {
+          setProgress(0);
+        }
+      } catch (error) {
+        console.error('Error fetching tasks for progress:', error);
+        setProgress(0);
+      }
+    };
+    fetchAndCalculateProgress();
+  }, [id, token]);
   const handleClick = () => {
     dispatch(setShowOtherTabs(true));
     dispatch(setActiveProject.setActiveProject(id));

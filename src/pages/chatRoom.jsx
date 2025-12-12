@@ -1,12 +1,14 @@
 import { io } from 'socket.io-client';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import Spinner from '../components/Spinner';
+import { chatNotificationActions } from '../store/chatNotifications';
 
 export default function ChatRoom() {
     const { projectId: urlProjectId } = useParams();
     const projectId = Number(urlProjectId);
+    const dispatch = useDispatch();
     const profile = useSelector((state) => state.profile.profile);
     const projects = useSelector((state) => state.projects.projects);
     const projectsLoading = useSelector((state) => state.projects.isLoading);
@@ -18,9 +20,17 @@ export default function ChatRoom() {
     const [socket, setSocket] = useState(null);
     const [isConnected, setIsConnected] = useState(false);
     const [messagesLoading, setMessagesLoading] = useState(true);
+    const [onlineMembers, setOnlineMembers] = useState([]);
     const messagesEndRef = useRef(null);
 
-    // Show loading if either projects or messages are loading
+    // Clear unread messages when entering the chat room
+    useEffect(() => {
+        if (projectId) {
+            dispatch(chatNotificationActions.clearProjectUnread(projectId));
+        }
+    }, [projectId, dispatch]);
+
+
     const isLoading = projectsLoading || messagesLoading;
 
     const findUser = (userId) => {
@@ -39,7 +49,7 @@ export default function ChatRoom() {
         scrollToBottom();
     }, [messages]);
 
-    // Initialize socket connection
+
     useEffect(() => {
         const token = localStorage.getItem('token');
         if (!token) return;
@@ -65,12 +75,18 @@ export default function ChatRoom() {
         };
     }, []);
 
-    // Join room and listen for messages
+
     useEffect(() => {
         if (!socket || !isConnected || !projectId) return;
 
         socket.emit('joinProject', { projectId }, () => {
             console.log('Joined room');
+        });
+
+        // Get initial online members
+        socket.emit('getOnlineMembers', projectId, (onlineIds) => {
+            console.log('Online members:', onlineIds);
+            setOnlineMembers(onlineIds);
         });
 
         socket.on('loadMessages', (loadedMessages) => {
@@ -84,6 +100,21 @@ export default function ChatRoom() {
             setMessages((prev) => [...prev, message]);
         });
 
+        socket.on('userOnline', ({ userId }) => {
+            console.log('User came online:', userId);
+            setOnlineMembers((prev) => {
+                if (!prev.includes(userId)) {
+                    return [...prev, userId];
+                }
+                return prev;
+            });
+        });
+
+        socket.on('userOffline', ({ userId }) => {
+            console.log('User went offline:', userId);
+            setOnlineMembers((prev) => prev.filter(id => id !== userId));
+        });
+
         socket.on('error', (error) => {
             console.error('Socket error:', error);
         });
@@ -91,6 +122,8 @@ export default function ChatRoom() {
         return () => {
             socket.off('loadMessages');
             socket.off('newMessage');
+            socket.off('userOnline');
+            socket.off('userOffline');
             socket.off('error');
         };
     }, [socket, isConnected, projectId]);
@@ -101,6 +134,9 @@ export default function ChatRoom() {
         console.log('Sending message:', { projectId, content: newMessage });
         socket.emit('sendMessage', { projectId, content: newMessage });
         setNewMessage('');
+
+        // Clear any unread notifications since user is active in chat
+        dispatch(chatNotificationActions.clearProjectUnread(projectId));
     };
 
     const handleKeyPress = (e) => {
@@ -109,8 +145,19 @@ export default function ChatRoom() {
         }
     };
 
-    // Check if there are no members in the project
-    const hasNoMembers = !projectsLoading && members.length === 0;
+    // Show loading while projects are being fetched
+    if (projectsLoading) {
+        return (
+            <div className="font-display bg-background-light dark:bg-background-dark text-primary-text dark:text-white/90 w-full flex items-center justify-center" style={{ height: 'calc(100vh - 65px)' }}>
+                <Spinner size="lg" text="Loading project..." />
+            </div>
+        );
+    }
+
+    // Check if there are no members in the project (excluding leader)
+    // Leader can always access the chat, but show "no members" only if there are truly no other members
+    const isLeader = leader && leader.id === profile?.id;
+    const hasNoMembers = members.length === 0 && !isLeader;
 
     if (hasNoMembers) {
         return (
@@ -141,9 +188,90 @@ export default function ChatRoom() {
         <div className="font-display bg-background-light dark:bg-background-dark text-primary-text dark:text-white/90 w-full" style={{ height: 'calc(100vh - 65px)' }}>
             <div className="flex h-full">
 
-                <div className="flex-1 bg-white dark:bg-zinc-900/50 p-8">
-                    <h1 className="text-2xl font-bold text-primary-text dark:text-white">Project Dashboard</h1>
-                    <p className="text-secondary-text dark:text-gray-400 mt-2">Main application content goes here.</p>
+                {/* Members Panel */}
+                <div className="flex-1 bg-white dark:bg-zinc-900/50 p-6 flex flex-col">
+                    <div className="mb-6">
+                        <h1 className="text-2xl font-bold text-primary-text dark:text-white">{project?.title || 'Project Chat'}</h1>
+                        <p className="text-secondary-text dark:text-gray-400 mt-1 text-sm">Team Members</p>
+                    </div>
+
+                    {/* Members List */}
+                    <div className="flex flex-col gap-3">
+                        {/* Leader */}
+                        {leader && (
+                            <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-900/20 dark:to-amber-900/20 border border-yellow-200 dark:border-yellow-800/50">
+                                <div className="relative">
+                                    <div
+                                        className="w-12 h-12 rounded-full bg-cover bg-center bg-gray-200 dark:bg-gray-700 flex items-center justify-center ring-2 ring-yellow-400 dark:ring-yellow-500"
+                                        style={{ backgroundImage: leader.profile_img ? `url("${leader.profile_img}")` : 'none' }}
+                                    >
+                                        {!leader.profile_img && (
+                                            <span className="material-symbols-outlined text-gray-500 dark:text-gray-400">person</span>
+                                        )}
+                                    </div>
+                                    {/* Online indicator */}
+                                    <span className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-zinc-900 ${onlineMembers.includes(leader.id) ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <p className="font-semibold text-primary-text dark:text-white truncate">{leader.full_name}</p>
+                                        <span className="text-yellow-600 dark:text-yellow-400 text-lg">👑</span>
+                                    </div>
+                                    <p className="text-xs text-secondary-text dark:text-gray-400 truncate">{leader.email}</p>
+                                </div>
+                                <div className="flex flex-col items-end gap-1">
+                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${onlineMembers.includes(leader.id) ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'}`}>
+                                        {onlineMembers.includes(leader.id) ? 'Online' : 'Offline'}
+                                    </span>
+                                    <span className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">Leader</span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Other Members */}
+                        {members.map((member) => {
+                            const user = member.users;
+                            const isOnline = onlineMembers.includes(user?.id);
+                            return (
+                                <div key={member.user_id} className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                                    <div className="relative">
+                                        <div
+                                            className="w-12 h-12 rounded-full bg-cover bg-center bg-gray-200 dark:bg-gray-700 flex items-center justify-center"
+                                            style={{ backgroundImage: user?.profile_img ? `url("${user.profile_img}")` : 'none' }}
+                                        >
+                                            {!user?.profile_img && (
+                                                <span className="material-symbols-outlined text-gray-500 dark:text-gray-400">person</span>
+                                            )}
+                                        </div>
+                                        {/* Online indicator */}
+                                        <span className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-zinc-900 ${isOnline ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-semibold text-primary-text dark:text-white truncate">{user?.full_name || 'Unknown'}</p>
+                                        <p className="text-xs text-secondary-text dark:text-gray-400 truncate">{user?.email}</p>
+                                    </div>
+                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isOnline ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'}`}>
+                                        {isOnline ? 'Online' : 'Offline'}
+                                    </span>
+                                </div>
+                            );
+                        })}
+
+                        {members.length === 0 && (
+                            <div className="text-center py-8 text-secondary-text dark:text-gray-400">
+                                <span className="material-symbols-outlined text-4xl mb-2 block">group</span>
+                                <p className="text-sm">No other members yet</p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Online Summary */}
+                    <div className="mt-auto pt-6">
+                        <div className="flex items-center gap-2 text-sm text-secondary-text dark:text-gray-400">
+                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                            <span>{onlineMembers.length} member{onlineMembers.length !== 1 ? 's' : ''} online</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div className="w-[420px] border-l border-gray-200 dark:border-zinc-800 flex flex-col bg-background-light dark:bg-background-dark">
