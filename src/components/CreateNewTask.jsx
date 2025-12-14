@@ -1,16 +1,20 @@
 import { useState, useContext, useMemo, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { AuthContext } from '../store/authContext';
 import { taskActions } from '../store/tasks';
 import saveTask from '../api/saveTask';
+import modifyTask from '../api/modifyTask';
 import SuccessDialogue from './ui/SuccessDialogue';
 
 export default function CreateNewTask() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
     const { token } = useContext(AuthContext);
+
+    const taskToEdit = location.state?.task;
 
 
     const currentUserId = useMemo(() => {
@@ -154,9 +158,30 @@ export default function CreateNewTask() {
         setTagsList(tagsList.filter(tag => tag !== tagToRemove));
     };
 
+    // Check for edit mode
+
+
+    // Pre-fill form if editing
+    useEffect(() => {
+        if (taskToEdit) {
+            setFormData({
+                titre: taskToEdit.title || '',
+                description: taskToEdit.description || '',
+                assigned_to: taskToEdit.assignedTo || '',
+                priority: taskToEdit.priority || '',
+                tags: '',
+                deadline: taskToEdit.rawDate ? new Date(taskToEdit.rawDate).toISOString().split('T')[0] : ''
+            });
+            if (taskToEdit.tags && Array.isArray(taskToEdit.tags)) {
+                setTagsList(taskToEdit.tags);
+            }
+        }
+    }, [taskToEdit]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!activeProjectId) {
+        // Allow if editing (we have task project id) OR if we have active project
+        if (!activeProjectId && !taskToEdit) {
             alert('Please select a project first');
             return;
         }
@@ -167,15 +192,37 @@ export default function CreateNewTask() {
                 titre: formData.titre,
                 description: formData.description,
                 assigned_to: parseInt(formData.assigned_to),
-                project_id: activeProjectId,
                 priority: formData.priority,
                 tags: tagsList,
                 deadline: formData.deadline
             };
 
-            const response = await saveTask(token, taskData);
-            dispatch(taskActions.addTask(response.data));
-            setShowSuccess(true);
+            if (taskToEdit) {
+                // Use the project ID from the task itself, or fall back to active/current project
+                const targetProjectId = taskToEdit.projectId || activeProjectId || project?.id;
+
+                // Construct plain object payload for JSON
+                const payload = {
+                    titre: taskData.titre,
+                    description: taskData.description,
+                    assigned_to: taskData.assigned_to,
+                    priority: taskData.priority,
+                    tags: taskData.tags,
+                    deadline: new Date(taskData.deadline).toISOString(), // Prisma requires full ISO DateTime
+                    project_id: targetProjectId
+                };
+
+                console.log("Sending modify request for task (JSON):", taskToEdit.originalId, payload);
+                const response = await modifyTask(token, taskToEdit.originalId, payload);
+                console.log("Modify response:", response);
+                dispatch(taskActions.updateTask(response.data));
+                setShowSuccess(true);
+            } else {
+                // Create mode uses JSON
+                const response = await saveTask(token, { ...taskData, project_id: activeProjectId });
+                dispatch(taskActions.addTask(response.data));
+                setShowSuccess(true);
+            }
         } catch (error) {
             console.error('Error saving task:', error);
             alert('Failed to save task. Please try again.');
@@ -221,11 +268,11 @@ export default function CreateNewTask() {
         <>
             <SuccessDialogue
                 isOpen={showSuccess}
-                title="Task Created!"
-                message="Your task has been successfully added to the project."
+                title={taskToEdit ? "Task Updated!" : "Task Created!"}
+                message={taskToEdit ? "Your task has been successfully updated." : "Your task has been successfully added to the project."}
                 icon="task_alt"
-                primaryButtonText="View Tasks"
-                secondaryButtonText="Create Another"
+                primaryButtonText={taskToEdit ? "Go Back to Dashboard" : "View Tasks"}
+                secondaryButtonText={taskToEdit ? null : "Create Another"}
                 onPrimaryClick={() => navigate(`/view-task/${activeProjectId}`)}
                 onSecondaryClick={() => {
                     setShowSuccess(false);
@@ -237,7 +284,9 @@ export default function CreateNewTask() {
                 <div className="max-w-3xl mx-auto px-4">
                     <div className="flex flex-col gap-10">
                         <div className="flex flex-col gap-2 text-center">
-                            <h1 className="text-slate-900 dark:text-slate-50 text-4xl font-black leading-tight tracking-[-0.033em]">Create New Task</h1>
+                            <h1 className="text-slate-900 dark:text-slate-50 text-4xl font-black leading-tight tracking-[-0.033em]">
+                                {taskToEdit ? 'Modify Task' : 'Create New Task'}
+                            </h1>
                             <p className="text-slate-500 dark:text-slate-400 text-base font-normal leading-normal">
                                 {project ? `Adding task to: ${project.name}` : 'Fill out the details below to add a new task to the project.'}
                             </p>
@@ -362,8 +411,8 @@ export default function CreateNewTask() {
                                                 {formData.priority ? (
                                                     <div className="flex items-center gap-2">
                                                         <span className={`w-2.5 h-2.5 rounded-full ${formData.priority === 'high' ? 'bg-red-500' :
-                                                                formData.priority === 'medium' ? 'bg-amber-500' :
-                                                                    'bg-green-500'
+                                                            formData.priority === 'medium' ? 'bg-amber-500' :
+                                                                'bg-green-500'
                                                             }`}></span>
                                                         <span className="capitalize">{formData.priority} Priority</span>
                                                     </div>
@@ -383,8 +432,8 @@ export default function CreateNewTask() {
                                                             className={`w-full flex items-center gap-3 p-2.5 rounded-lg transition-colors ${formData.priority === p ? 'bg-primary/10 text-primary' : 'hover:bg-slate-50 dark:hover:bg-slate-700/50 text-slate-700 dark:text-slate-200'}`}
                                                         >
                                                             <div className={`w-8 h-8 rounded-full flex items-center justify-center ${p === 'high' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
-                                                                    p === 'medium' ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
-                                                                        'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
+                                                                p === 'medium' ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
+                                                                    'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
                                                                 }`}>
                                                                 <span className="material-symbols-outlined text-lg">
                                                                     {p === 'high' ? 'priority_high' : p === 'medium' ? 'remove' : 'arrow_downward'}

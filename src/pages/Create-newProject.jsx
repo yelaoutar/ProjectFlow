@@ -20,7 +20,7 @@ export default function CreateNewProject() {
     };
 
     return (
-        <div className="bg-background-light dark:bg-background-dark font-display text-[#1f2937] dark:text-slate-200">">
+        <div className="bg-background-light dark:bg-background-dark font-display text-[#1f2937] dark:text-slate-200">
             <div className="relative flex min-h-scre w-full flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
                 <div className="w-full max-w-2xl">
 

@@ -27,8 +27,9 @@ export default function Header({ onNotificationClick, showNotifications, notific
     const notifications = useSelector((state) => state.notifications.notifications);
     const unreadMessages = useSelector((state) => state.chatNotifications.unreadMessages);
     const navigate = useNavigate();
+    const activeProjectId = useSelector((state) => state.activeProject.activeProject);
     const location = useLocation();
-    const projectId = getProjectIdFromPath(location.pathname);
+    const projectId = getProjectIdFromPath(location.pathname) || activeProjectId;
 
     // Get unread count for current project
     const chatUnreadCount = projectId ? (unreadMessages[projectId] || 0) : 0;
@@ -36,7 +37,7 @@ export default function Header({ onNotificationClick, showNotifications, notific
     useEffect(() => {
         if (location.pathname === '/') {
             dispatch(setShowOtherTabs(false));
-        } else if (location.pathname.startsWith('/view-task/') || location.pathname.startsWith('/chat/')) {
+        } else if (location.pathname.startsWith('/view-task/') || location.pathname.startsWith('/chat/') || location.pathname.startsWith('/create-task')) {
             dispatch(setShowOtherTabs(true));
         }
     }, [location.pathname, dispatch]);
@@ -56,6 +57,7 @@ export default function Header({ onNotificationClick, showNotifications, notific
                     <div className="flex flex-1 justify-end gap-4">
                         <div className="hidden sm:flex items-center gap-6">
                             <Link onClick={() => dispatch(setShowOtherTabs(false))} className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/">Dashboard</Link>
+                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/calendar">Calendar</Link>
                             {showOtherTabs && projectId && (
                                 <>
                                     <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to={`/view-task/${projectId}`}>Tasks</Link>
@@ -70,7 +72,7 @@ export default function Header({ onNotificationClick, showNotifications, notific
                                     </Link>
                                 </>
                             )}
-                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/calendar">Calendar</Link>
+
                         </div>
 
                         <div className="relative">

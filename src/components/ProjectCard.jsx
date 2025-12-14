@@ -1,18 +1,35 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { jwtDecode } from 'jwt-decode';
 import { setHeaderViews } from '../store/headerViews';
 import { setActiveProject } from '../store/activeProject';
+import { projectEditModeActions } from '../store/projectEditMode';
 import { AuthContext } from '../store/authContext';
 import getTasks from '../api/getTasks';
 
 const { setShowOtherTabs } = setHeaderViews;
 
-const ProjectCard = ({ id, title, course, dueDate, imageUrl, leaderName, leaderImage }) => {
+const ProjectCard = ({ id, title, course, dueDate, imageUrl, leaderName, leaderImage, leaderId, project }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { token } = useContext(AuthContext);
   const [progress, setProgress] = useState(0);
+  const [showMenu, setShowMenu] = useState(false);
+
+  // Get current user ID from token
+  const currentUserId = useMemo(() => {
+    if (!token) return null;
+    try {
+      const decoded = jwtDecode(token);
+      return decoded.id || decoded.userId || decoded.sub;
+    } catch {
+      return null;
+    }
+  }, [token]);
+
+  // Check if current user is the leader
+  const isLeader = currentUserId === leaderId;
 
   // Fetch tasks and calculate progress
   useEffect(() => {
@@ -44,11 +61,46 @@ const ProjectCard = ({ id, title, course, dueDate, imageUrl, leaderName, leaderI
     navigate(`/view-task/${id}`);
   };
 
+  const handleModifyClick = (e) => {
+    e.stopPropagation();
+    setShowMenu(false);
+    dispatch(projectEditModeActions.setEditMode(project));
+    navigate(`/edit-project/${project.id}`);
+  };
+
+  const handleMenuToggle = (e) => {
+    e.stopPropagation();
+    setShowMenu(!showMenu);
+  };
+
   return (
     <div
       onClick={handleClick}
-      className="flex flex-col gap-4 rounded-xl bg-white dark:bg-slate-900/50 p-4 border border-slate-200/80 dark:border-slate-800 hover:shadow-lg transition-all cursor-pointer hover:scale-[1.02]"
+      className="relative flex flex-col gap-4 rounded-xl bg-white dark:bg-slate-900/50 p-4 border border-slate-200/80 dark:border-slate-800 hover:shadow-lg transition-all cursor-pointer hover:scale-[1.02]"
     >
+      {/* 3-dots menu - only for leader */}
+      {isLeader && (
+        <div className="absolute top-3 right-3 z-10">
+          <button
+            onClick={handleMenuToggle}
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm hover:bg-white dark:hover:bg-slate-700 transition-colors shadow-sm"
+          >
+            <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">more_vert</span>
+          </button>
+          {showMenu && (
+            <div className="absolute right-0 mt-1 w-40 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-20">
+              <button
+                onClick={handleModifyClick}
+                className="w-full px-4 py-2 text-left text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-base">edit</span>
+                Modify Project
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div
         className="w-full bg-center bg-no-repeat aspect-video bg-cover rounded-lg"
         style={{ backgroundImage: `url("${imageUrl}")` }}

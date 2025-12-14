@@ -1,13 +1,25 @@
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setProject } from "../store/project";
-import { useState, useRef, useContext } from "react";
+import { projectEditModeActions } from "../store/projectEditMode";
+import { setProjects } from "../store/projects";
+import { useState, useRef, useContext, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { AuthContext } from "../store/authContext";
 import saveProject from "../api/SaveProject";
+import modifyProject from "../api/modifyProject";
 
 export default function CreateProjectFIrstStep({ setActiveStep }) {
     const dispatch = useDispatch();
     const fileInputRef = useRef(null);
     const { token } = useContext(AuthContext);
+    const { projectId } = useParams();
+    const { projects, isLoading } = useSelector(state => state.projects);
+
+    // Get edit mode state from Redux
+    const editMode = useSelector((state) => state.projectEditMode.mode);
+    const projectToEdit = useSelector((state) => state.projectEditMode.projectToEdit);
+    const originalData = useSelector((state) => state.projectEditMode.originalData);
+    const isEditMode = editMode === 'edit';
 
     const [projectData, setProjectData] = useState({
         name: "",
@@ -20,6 +32,38 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
     const [imagePreview, setImagePreview] = useState(null);
     const [isDragging, setIsDragging] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+
+    // Handle initial state and refresh based on URL
+    useEffect(() => {
+        if (!isLoading) {
+            if (projectId && (!projectToEdit || String(projectToEdit.id) !== String(projectId))) {
+                const found = projects.find(p => String(p.id) === String(projectId));
+                if (found) {
+                    dispatch(projectEditModeActions.setEditMode(found));
+                }
+            } else if (!projectId && isEditMode) {
+                dispatch(projectEditModeActions.resetEditMode());
+            }
+        }
+    }, [projectId, projectToEdit, projects, isLoading, dispatch, isEditMode]);
+
+    // Pre-fill form when in edit mode
+    useEffect(() => {
+        if (isEditMode && projectToEdit) {
+            const formattedDate = projectToEdit.due_date
+                ? new Date(projectToEdit.due_date).toISOString().split('T')[0]
+                : "";
+            setProjectData({
+                name: projectToEdit.name || "",
+                image_url: projectToEdit.image_url || "",
+                due_date: formattedDate,
+                tag: projectToEdit.tag || ""
+            });
+            if (projectToEdit.image_url) {
+                setImagePreview(projectToEdit.image_url);
+            }
+        }
+    }, [isEditMode, projectToEdit]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -77,28 +121,53 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            const formData = new FormData();
-            formData.append('name', projectData.name);
-            formData.append('due_date', projectData.due_date);
-            formData.append('tag', projectData.tag);
+            if (isEditMode && projectToEdit) {
+                // Edit mode - send all fields via FormData to ensure backend validation passes
+                const formData = new FormData();
 
-            if (imageFile) {
-                formData.append('image_url', imageFile);
+                formData.append('name', projectData.name);
+                formData.append('due_date', projectData.due_date);
+                formData.append('tag', projectData.tag);
+
+                // Add image logic - only if a new file is selected
+                if (imageFile) {
+                    formData.append('image_url', imageFile);
+                }
+
+                await modifyProject(token, projectToEdit.id, formData);
+
+                // Update Redux with the project data for step 2
+                dispatch(setProject.setProject({
+                    id: projectToEdit.id,
+                    ...projectData,
+                    image_url: projectToEdit.image_url
+                }));
+
+                // Trigger projects refresh
+                dispatch(setProjects.triggerRefresh());
+
+                setActiveStep(2);
+            } else {
+                // Create mode
+                const formData = new FormData();
+                formData.append('name', projectData.name);
+                formData.append('due_date', projectData.due_date);
+                formData.append('tag', projectData.tag);
+
+                if (imageFile) {
+                    formData.append('image_url', imageFile);
+                }
+
+                const response = await saveProject(token, formData);
+
+                dispatch(setProject.setProject({
+                    id: response.data.projectId,
+                    ...projectData,
+                    image_url: response.data?.image_url || imagePreview || ""
+                }));
+
+                setActiveStep(2);
             }
-
-            const response = await saveProject(token, formData);
-            console.log('Project saved - full response:', response);
-            console.log('response.data:', response.data);
-            console.log('response.data.id:', response.data?.id);
-            console.log('response.data.project:', response.data?.project);
-
-            dispatch(setProject.setProject({
-                id: response.data.projectId,
-                ...projectData,
-                image_url: response.data?.image_url || imagePreview || ""
-            }));
-
-            setActiveStep(2);
         } catch (error) {
             console.error('Error saving project:', error);
         } finally {
@@ -110,8 +179,12 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg shadow-gray-200/50 dark:shadow-black/20">
             <div className="p-6 sm:p-8">
                 <div className="mb-8">
-                    <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">Create a New Project</h1>
-                    <p className="mt-2 text-base text-gray-500 dark:text-gray-400">Fill in the details to get started</p>
+                    <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                        {isEditMode ? 'Modify Project' : 'Create a New Project'}
+                    </h1>
+                    <p className="mt-2 text-base text-gray-500 dark:text-gray-400">
+                        {isEditMode ? 'Update your project details' : 'Fill in the details to get started'}
+                    </p>
                 </div>
                 <div className="space-y-8">
                     <div>
@@ -216,7 +289,9 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
                         disabled={isSaving}
                         className="flex min-w-[84px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-5 bg-primary text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        <span className="truncate">{isSaving ? 'Saving...' : 'Save & Next'}</span>
+                        <span className="truncate">
+                            {isSaving ? 'Saving...' : (isEditMode ? 'Update & Next' : 'Save & Next')}
+                        </span>
                     </button>
                 </div>
             </div>

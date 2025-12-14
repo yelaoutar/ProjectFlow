@@ -112,10 +112,13 @@ export default function ViewTask() {
             taskMap[taskId] = {
                 id: taskId,
                 originalId: task.id,
+                projectId: task.project_id,
                 title: task.titre,
+                description: task.description,
                 priority: task.priority,
                 tags: tagsArray,
                 date: formatDate(task.deadline),
+                rawDate: task.deadline,
                 assignedUser: assignedUser,
                 assignedTo: task.assigned_to,
                 status: task.status
@@ -266,9 +269,14 @@ export default function ViewTask() {
                                                                         )}
                                                                         <div className="flex items-start justify-between">
                                                                             <h4 className={`text-slate-900 dark:text-slate-200 text-base font-semibold leading-normal ${column.id === 'done' ? 'line-through' : ''}`}>{task.title}</h4>
-                                                                            <button className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
-                                                                                <span className="material-symbols-outlined text-xl">more_vert</span>
-                                                                            </button>
+                                                                            {isProjectLeader && (
+                                                                                <button
+                                                                                    onClick={() => navigate('/create-task', { state: { task } })}
+                                                                                    className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                                                                                >
+                                                                                    <span className="material-symbols-outlined text-xl">edit</span>
+                                                                                </button>
+                                                                            )}
                                                                         </div>
                                                                         <div className="flex items-center gap-2 flex-wrap">
                                                                             {task.priority && (

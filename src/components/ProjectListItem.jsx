@@ -1,18 +1,35 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { jwtDecode } from 'jwt-decode';
 import { setHeaderViews } from '../store/headerViews';
 import { setActiveProject } from '../store/activeProject';
+import { projectEditModeActions } from '../store/projectEditMode';
 import { AuthContext } from '../store/authContext';
 import getTasks from '../api/getTasks';
 
 const { setShowOtherTabs } = setHeaderViews;
 
-const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, leaderImage }) => {
+const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, leaderImage, leaderId, project }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { token } = useContext(AuthContext);
   const [progress, setProgress] = useState(0);
+  const [showMenu, setShowMenu] = useState(false);
+
+  // Get current user ID from token
+  const currentUserId = useMemo(() => {
+    if (!token) return null;
+    try {
+      const decoded = jwtDecode(token);
+      return decoded.id || decoded.userId || decoded.sub;
+    } catch {
+      return null;
+    }
+  }, [token]);
+
+  // Check if current user is the leader
+  const isLeader = currentUserId === leaderId;
 
   // Fetch tasks and calculate progress
   useEffect(() => {
@@ -45,10 +62,22 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
     navigate(`/view-task/${id}`);
   };
 
+  const handleModifyClick = (e) => {
+    e.stopPropagation();
+    setShowMenu(false);
+    dispatch(projectEditModeActions.setEditMode(project));
+    navigate(`/edit-project/${project.id}`);
+  };
+
+  const handleMenuToggle = (e) => {
+    e.stopPropagation();
+    setShowMenu(!showMenu);
+  };
+
   return (
     <div
       onClick={handleClick}
-      className="flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 hover:shadow-lg transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
+      className="relative flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 hover:shadow-lg transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
     >
       {/* Project Image */}
       <div
@@ -93,6 +122,29 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
           <div className="h-2 rounded-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }}></div>
         </div>
       </div>
+
+      {/* 3-dots menu - only for leader */}
+      {isLeader && (
+        <div className="relative flex-shrink-0">
+          <button
+            onClick={handleMenuToggle}
+            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+          >
+            <span className="material-symbols-outlined text-slate-500 dark:text-slate-400">more_vert</span>
+          </button>
+          {showMenu && (
+            <div className="absolute right-0 top-full mt-1 w-40 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-20">
+              <button
+                onClick={handleModifyClick}
+                className="w-full px-4 py-2 text-left text-sm text-slate-700 dark:text-slate-200  flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-base">edit</span>
+                Modify Project
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Arrow */}
       <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 flex-shrink-0">chevron_right</span>

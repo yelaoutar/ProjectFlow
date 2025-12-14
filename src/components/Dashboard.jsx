@@ -26,7 +26,7 @@ const Dashboard = () => {
   return (
     <main className="flex-1 p-4 md:p-6 lg:p-8 w-full lg:w-auto">
       <div className="layout-content-container flex flex-col w-full mx-auto">
-        {/* Welcome section with Create button */}
+
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4 md:mb-6">
           <div className="flex flex-col gap-1">
             <p className="text-slate-900 dark:text-white text-2xl md:text-3xl font-bold leading-tight">Welcome back, {profile.full_name}!</p>
@@ -43,7 +43,7 @@ const Dashboard = () => {
           </button>
         </div>
 
-        <ViewToggle activeView={viewMode} onViewChange={setViewMode} />
+
 
         {projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-4">
@@ -63,37 +63,49 @@ const Dashboard = () => {
             </button>
           </div>
         ) : viewMode === 'card' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 md:gap-6">
-            {projects.map(project => (
-              <ProjectCard
-                key={project.id}
-                id={project.id}
-                title={project.name}
-                course={project.tag}
-                dueDate={new Date(project.due_date).toLocaleDateString()}
-                imageUrl={project.image_url}
-                leaderName={project.users.full_name}
-                leaderImage={project.users.profile_img}
-              />
-            ))}
-          </div>
+          <>
+            <ViewToggle activeView={viewMode} onViewChange={setViewMode} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 md:gap-6">
+              {projects.map(project => (
+                <ProjectCard
+                  key={project.id}
+                  id={project.id}
+                  title={project.name}
+                  course={project.tag}
+                  dueDate={new Date(project.due_date).toLocaleDateString()}
+                  imageUrl={project.image_url}
+                  leaderName={project.users.full_name}
+                  leaderImage={project.users.profile_img}
+                  leaderId={project.users.id}
+                  project={project}
+                />
+
+              ))}
+            </div>
+          </>
         ) : (
-          <div className="flex flex-col gap-3">
-            {projects.map(project => (
-              <ProjectListItem
-                key={project.id}
-                id={project.id}
-                title={project.name}
-                course={project.tag}
-                dueDate={new Date(project.due_date).toLocaleDateString()}
-                imageUrl={project.image_url}
-                leaderName={project.users.full_name}
-                leaderImage={project.users.profile_img}
-              />
-            ))}
-          </div>
+          <>
+            <ViewToggle activeView={viewMode} onViewChange={setViewMode} />
+            <div className="flex flex-col gap-3">
+              {projects.map(project => (
+                <ProjectListItem
+                  key={project.id}
+                  id={project.id}
+                  title={project.name}
+                  course={project.tag}
+                  dueDate={new Date(project.due_date).toLocaleDateString()}
+                  imageUrl={project.image_url}
+                  leaderName={project.users.full_name}
+                  leaderImage={project.users.profile_img}
+                  leaderId={project.users.id}
+                  project={project}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
+
 
 
 

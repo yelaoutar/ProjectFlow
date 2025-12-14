@@ -7,6 +7,7 @@ import activeProjectReducer from "./activeProject";
 import notificationsReducer from "./notifications";
 import tasksReducer from "./tasks";
 import chatNotificationsReducer from "./chatNotifications";
+import projectEditModeReducer from "./projectEditMode";
 
 export const store = configureStore({
     reducer: {
@@ -18,6 +19,7 @@ export const store = configureStore({
         notifications: notificationsReducer,
         tasks: tasksReducer,
         chatNotifications: chatNotificationsReducer,
+        projectEditMode: projectEditModeReducer,
     },
 });
 

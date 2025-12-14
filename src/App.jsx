@@ -112,6 +112,7 @@ function ProtectedLayout() {
   };
 
   return (
+
     <PrivateRoute>
       <div className="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden bg-background-light dark:bg-background-dark font-display">
         <div ref={notificationRef}>
@@ -143,6 +144,7 @@ function App() {
         <Route path="/accept/:id" element={<InvitationPage />} />
         <Route path="/create-task" element={<CreateNewTask />} />
         <Route path="/create-project" element={<CreateNewProject />} />
+        <Route path="/edit-project/:projectId" element={<CreateNewProject />} />
         <Route path="/view-task/:projectId" element={<ViewTask />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/chat/:projectId" element={<ChatRoom />} />
