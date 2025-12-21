@@ -31,7 +31,7 @@ export default function Header({ onNotificationClick, showNotifications, notific
     const location = useLocation();
     const projectId = getProjectIdFromPath(location.pathname) || activeProjectId;
 
-    // Get unread count for current project
+
     const chatUnreadCount = projectId ? (unreadMessages[projectId] || 0) : 0;
 
     useEffect(() => {
@@ -57,6 +57,7 @@ export default function Header({ onNotificationClick, showNotifications, notific
                     <div className="flex flex-1 justify-end gap-4">
                         <div className="hidden sm:flex items-center gap-6">
                             <Link onClick={() => dispatch(setShowOtherTabs(false))} className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/">Dashboard</Link>
+                            <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/roadmap">Roadmap</Link>
                             <Link className="text-slate-700 dark:text-slate-300 text-sm font-medium leading-normal hover:text-primary dark:hover:text-primary" to="/calendar">Calendar</Link>
                             {showOtherTabs && projectId && (
                                 <>

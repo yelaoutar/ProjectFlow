@@ -23,7 +23,7 @@ export default function ChatRoom() {
     const [onlineMembers, setOnlineMembers] = useState([]);
     const messagesEndRef = useRef(null);
 
-    // Clear unread messages when entering the chat room
+
     useEffect(() => {
         if (projectId) {
             dispatch(chatNotificationActions.clearProjectUnread(projectId));
@@ -83,7 +83,7 @@ export default function ChatRoom() {
             console.log('Joined room');
         });
 
-        // Get initial online members
+  
         socket.emit('getOnlineMembers', projectId, (onlineIds) => {
             console.log('Online members:', onlineIds);
             setOnlineMembers(onlineIds);
@@ -135,7 +135,7 @@ export default function ChatRoom() {
         socket.emit('sendMessage', { projectId, content: newMessage });
         setNewMessage('');
 
-        // Clear any unread notifications since user is active in chat
+  
         dispatch(chatNotificationActions.clearProjectUnread(projectId));
     };
 
@@ -145,7 +145,7 @@ export default function ChatRoom() {
         }
     };
 
-    // Show loading while projects are being fetched
+
     if (projectsLoading) {
         return (
             <div className="font-display bg-background-light dark:bg-background-dark text-primary-text dark:text-white/90 w-full flex items-center justify-center" style={{ height: 'calc(100vh - 65px)' }}>

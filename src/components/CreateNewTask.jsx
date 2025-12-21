@@ -80,13 +80,13 @@ export default function CreateNewTask() {
     const [showSuccess, setShowSuccess] = useState(false);
     const [deadlineError, setDeadlineError] = useState('');
 
-    // Dropdown states
+
     const [isAssigneeOpen, setIsAssigneeOpen] = useState(false);
     const [isPriorityOpen, setIsPriorityOpen] = useState(false);
     const assigneeRef = useRef(null);
     const priorityRef = useRef(null);
 
-    // Close dropdowns when clicking outside
+
     useEffect(() => {
         function handleClickOutside(event) {
             if (assigneeRef.current && !assigneeRef.current.contains(event.target)) {
@@ -158,10 +158,7 @@ export default function CreateNewTask() {
         setTagsList(tagsList.filter(tag => tag !== tagToRemove));
     };
 
-    // Check for edit mode
 
-
-    // Pre-fill form if editing
     useEffect(() => {
         if (taskToEdit) {
             setFormData({
@@ -180,7 +177,7 @@ export default function CreateNewTask() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        // Allow if editing (we have task project id) OR if we have active project
+      
         if (!activeProjectId && !taskToEdit) {
             alert('Please select a project first');
             return;
@@ -198,17 +195,17 @@ export default function CreateNewTask() {
             };
 
             if (taskToEdit) {
-                // Use the project ID from the task itself, or fall back to active/current project
+         
                 const targetProjectId = taskToEdit.projectId || activeProjectId || project?.id;
 
-                // Construct plain object payload for JSON
+        
                 const payload = {
                     titre: taskData.titre,
                     description: taskData.description,
                     assigned_to: taskData.assigned_to,
                     priority: taskData.priority,
                     tags: taskData.tags,
-                    deadline: new Date(taskData.deadline).toISOString(), // Prisma requires full ISO DateTime
+                    deadline: new Date(taskData.deadline).toISOString(),
                     project_id: targetProjectId
                 };
 
@@ -218,7 +215,7 @@ export default function CreateNewTask() {
                 dispatch(taskActions.updateTask(response.data));
                 setShowSuccess(true);
             } else {
-                // Create mode uses JSON
+      
                 const response = await saveTask(token, { ...taskData, project_id: activeProjectId });
                 dispatch(taskActions.addTask(response.data));
                 setShowSuccess(true);

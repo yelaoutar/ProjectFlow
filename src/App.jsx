@@ -14,6 +14,7 @@ import { useContext } from 'react';
 import { Navigate } from 'react-router-dom';
 import InvitationPage from './pages/InvitationPage';
 import ChatRoom from './pages/chatRoom';
+import Roadmap from './pages/Roadmap';
 import { useDispatch, useSelector } from 'react-redux';
 import { notificationActions } from './store/notifications';
 import { chatNotificationActions } from './store/chatNotifications';
@@ -67,11 +68,11 @@ function ProtectedLayout() {
         is_read: false,
         created_at: new Date().toISOString()
       }));
-      // Also refresh projects to get updated member data
+
       dispatch(setProjects.triggerRefresh());
     });
 
-    // Listen for new chat messages (sent to user's personal room)
+
     socket.on('chatNotification', ({ projectId }) => {
       console.log('New chat message in project:', projectId);
       dispatch(chatNotificationActions.addUnreadMessage(projectId));
@@ -140,6 +141,7 @@ function App() {
 
 
       <Route element={<ProtectedLayout />}>
+        <Route path="/roadmap" element={<Roadmap />} />
         <Route path="/" element={<Dashboard />} />
         <Route path="/accept/:id" element={<InvitationPage />} />
         <Route path="/create-task" element={<CreateNewTask />} />

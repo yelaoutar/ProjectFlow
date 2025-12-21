@@ -18,14 +18,14 @@ export default function PrivateRoute({ children }) {
 
         const fetchData = async () => {
             const startTime = Date.now();
-            const minLoadingTime = 800; // Minimum loading time in ms
+            const minLoadingTime = 800; 
 
             try {
                 const data = await getProfile(token);
                 dispatch(setProfile.setProfile(data.data));
                 const projects = await getProjects(token);
 
-                // Ensure minimum loading time for better UX
+          
                 const elapsedTime = Date.now() - startTime;
                 if (elapsedTime < minLoadingTime) {
                     await new Promise(resolve => setTimeout(resolve, minLoadingTime - elapsedTime));

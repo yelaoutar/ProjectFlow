@@ -42,7 +42,7 @@ export default function ViewTask() {
     const [tasks, setTasks] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Get current user ID from token
+
     const currentUserId = useMemo(() => {
         if (!token) return null;
         try {
@@ -53,18 +53,18 @@ export default function ViewTask() {
         }
     }, [token]);
 
-    // Get project info
+
     const project = useMemo(() => {
         return projects.find(p => p.id === parseInt(projectId));
     }, [projects, projectId]);
 
-    // Check if current user is the project leader
+
     const isProjectLeader = useMemo(() => {
         if (!project || !currentUserId) return false;
         return project.users?.id === currentUserId;
     }, [project, currentUserId]);
 
-    // Get all members for avatar display
+
     const getMemberById = (userId) => {
         if (!project) return null;
         if (project.users?.id === userId) return project.users;
@@ -72,7 +72,7 @@ export default function ViewTask() {
         return member?.users || null;
     };
 
-    // Fetch tasks on mount
+
     useEffect(() => {
         const fetchTasks = async () => {
             if (!projectId || !token) return;
@@ -90,7 +90,7 @@ export default function ViewTask() {
         fetchTasks();
     }, [projectId, token]);
 
-    // Transform tasks into kanban board structure
+
     const data = useMemo(() => {
         const taskMap = {};
         const todoIds = [];
@@ -101,7 +101,7 @@ export default function ViewTask() {
             const taskId = `task-${task.id}`;
             const assignedUser = getMemberById(task.assigned_to);
 
-            // Parse tags - handle both array and string formats
+      
             let tagsArray = [];
             if (Array.isArray(task.tags)) {
                 tagsArray = task.tags;
@@ -124,7 +124,7 @@ export default function ViewTask() {
                 status: task.status
             };
 
-            // Sort tasks into columns based on status
+        
             const status = (task.status || 'TO-DO').toUpperCase();
             if (status === 'DONE' || status === 'COMPLETED') {
                 doneIds.push(taskId);
@@ -146,7 +146,7 @@ export default function ViewTask() {
         };
     }, [tasks, project]);
 
-    // Map column id to status for API
+
     const columnToStatus = {
         'todo': 'TO-DO',
         'in-progress': 'IN-PROGRESS',
@@ -165,14 +165,14 @@ export default function ViewTask() {
             return;
         }
 
-        // Get the task and update its status
+   
         const task = data.tasks[draggableId];
         if (!task) return;
 
         const newStatus = columnToStatus[destination.droppableId];
         const oldStatus = task.status;
 
-        // Optimistically update UI
+
         setTasks(prevTasks =>
             prevTasks.map(t =>
                 t.id === task.originalId
@@ -181,12 +181,11 @@ export default function ViewTask() {
             )
         );
 
-        // Call API to update task status on backend
         try {
             await updateTaskStatus(token, task.originalId, newStatus);
         } catch (error) {
             console.error('Failed to update task status:', error);
-            // Revert on error
+     
             setTasks(prevTasks =>
                 prevTasks.map(t =>
                     t.id === task.originalId

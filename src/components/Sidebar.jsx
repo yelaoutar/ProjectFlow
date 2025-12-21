@@ -3,12 +3,11 @@ import React from 'react';
 const Sidebar = ({ isOpen, onClose, activePage, onNavigate, onLogout, isDarkMode, onToggleDarkMode }) => {
   const handleNavClick = (page) => {
     onNavigate(page);
-    onClose(); // Close sidebar on mobile after navigation
+    onClose();
   };
 
   return (
     <>
-      {/* Overlay for mobile */}
       {isOpen && (
         <div 
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -16,7 +15,7 @@ const Sidebar = ({ isOpen, onClose, activePage, onNavigate, onLogout, isDarkMode
         ></div>
       )}
       
-      {/* Sidebar */}
+
       <aside className={`
         w-64 flex-shrink-0 bg-white dark:bg-slate-900/50 p-4 flex flex-col justify-between
         fixed lg:static inset-y-0 left-0 z-50
@@ -29,7 +28,7 @@ const Sidebar = ({ isOpen, onClose, activePage, onNavigate, onLogout, isDarkMode
               <span className="material-symbols-outlined text-primary text-3xl">task_alt</span>
               <h1 className="text-xl font-bold text-slate-900 dark:text-white">ProManage</h1>
             </div>
-            {/* Close button for mobile */}
+
             <button 
               onClick={onClose}
               className="lg:hidden p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
@@ -75,7 +74,7 @@ const Sidebar = ({ isOpen, onClose, activePage, onNavigate, onLogout, isDarkMode
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          {/* Dark mode toggle */}
+    
           <button 
             onClick={onToggleDarkMode}
             className="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
