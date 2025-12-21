@@ -14,6 +14,7 @@ export default function InvitationPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [response, setResponse] = useState(null);
+    const [isProcessing, setIsProcessing] = useState(false);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -43,6 +44,8 @@ export default function InvitationPage() {
         fetchData();
     }, [id, token]);
     const handleAnswer = async (status) => {
+        if (isProcessing) return;
+        setIsProcessing(true);
         try {
             const res = await axios.post(`http://localhost:3000/api/accept/${id}`, { status }, {
                 headers: {
@@ -56,6 +59,7 @@ export default function InvitationPage() {
         } catch (error) {
             setError({ type: 'unknown', message: error.response?.data?.error || 'Something went wrong' });
             console.log(error);
+            setIsProcessing(false);
         }
     }
 
@@ -135,11 +139,11 @@ export default function InvitationPage() {
                                 </div>
                             </div>
                             <div className="flex w-full max-w-md flex-col-reverse gap-3 pt-4 sm:flex-row">
-                                <button onClick={() => handleAnswer("DECLINED")} className="flex h-12 grow cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-slate-200/70 text-base font-bold leading-normal tracking-[0.015em] text-slate-800 transition-colors hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                                    <span className="truncate"  >Decline</span>
+                                <button onClick={() => handleAnswer("DECLINED")} disabled={isProcessing} className={`flex h-12 grow cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-slate-200/70 text-base font-bold leading-normal tracking-[0.015em] text-slate-800 transition-colors hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                    <span className="truncate">{isProcessing ? 'Processing...' : 'Decline'}</span>
                                 </button>
-                                <button onClick={() => handleAnswer("ACCEPTED")} className="flex h-12 grow cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-primary text-base font-bold leading-normal tracking-[0.015em] text-slate-50 transition-colors hover:bg-primary/90">
-                                    <span className="truncate"  >Accept Invitation</span>
+                                <button onClick={() => handleAnswer("ACCEPTED")} disabled={isProcessing} className={`flex h-12 grow cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-primary text-base font-bold leading-normal tracking-[0.015em] text-slate-50 transition-colors hover:bg-primary/90 ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                    <span className="truncate">{isProcessing ? 'Processing...' : 'Accept Invitation'}</span>
                                 </button>
                             </div>
                         </div>

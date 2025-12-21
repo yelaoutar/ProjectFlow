@@ -5,6 +5,7 @@ import ProjectListItem from './ProjectListItem';
 import Spinner from './Spinner';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import InteractiveHoverButton from './interactiveButton';
 
 const Dashboard = () => {
   const profile = useSelector((state) => state.profile.profile);
@@ -32,7 +33,7 @@ const Dashboard = () => {
             <p className="text-slate-900 dark:text-white text-2xl md:text-3xl font-bold leading-tight">Welcome back, {profile.full_name}!</p>
             <p className="text-slate-500 dark:text-slate-400 text-sm md:text-base font-normal leading-normal">Here's a look at your current projects.</p>
           </div>
-          <button
+          {/* <button
 
             onClick={() => navigate('/create-project')}
             className="flex items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-3 md:px-4 bg-primary text-white text-xs md:text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors"
@@ -40,7 +41,10 @@ const Dashboard = () => {
             <span className="material-symbols-outlined text-base">add_circle</span>
             <span className="truncate hidden sm:inline" >Create New Project</span>
             <span className="truncate sm:hidden">New</span>
-          </button>
+          </button> */}
+          <div className="relative justify-center">
+            <InteractiveHoverButton text="Create New Project" onClick={() => navigate('/create-project')} />
+          </div>
         </div>
 
 

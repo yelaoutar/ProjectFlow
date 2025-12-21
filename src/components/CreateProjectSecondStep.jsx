@@ -43,17 +43,16 @@ export default function CreateProjectSecondStep() {
         }
     }, [isEditMode, projectToEdit]);
 
-    // Fetch users on mount
     useEffect(() => {
         const fetchUsers = async () => {
             try {
                 const response = await getUsersData(token);
                 console.log('Users API response:', response.data);
-                // Handle different response structures
+
                 const usersData = Array.isArray(response.data)
                     ? response.data
                     : response.data?.users || response.data?.data || [];
-                // Filter out current user
+
                 const filteredUsers = usersData.filter(user => user.id !== currentUserId);
                 setUsers(filteredUsers);
             } catch (error) {
@@ -63,7 +62,6 @@ export default function CreateProjectSecondStep() {
         fetchUsers();
     }, [token, currentUserId]);
 
-    // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -74,7 +72,7 @@ export default function CreateProjectSecondStep() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Filter out already selected and existing members
+
     const filteredUsers = users.filter(user =>
         !selectedMembers.find(m => m.email === user.email) &&
         !existingMembers.find(m => m.email === user.email) &&
@@ -105,7 +103,7 @@ export default function CreateProjectSecondStep() {
                 console.log('Invitation sent:', response);
             }
             dispatch(setProjects.triggerRefresh());
-            // Reset edit mode when done
+
             dispatch(projectEditModeActions.resetEditMode());
             setShowSuccess(true);
         } catch (error) {
@@ -153,7 +151,7 @@ export default function CreateProjectSecondStep() {
                         </p>
                     </div>
 
-                    {/* Existing Members Section - only in edit mode */}
+              
                     {isEditMode && existingMembers.length > 0 && (
                         <div className="mb-8">
                             <h3 className="text-gray-900 dark:text-white text-lg font-bold leading-tight tracking-tight mb-4">
@@ -185,7 +183,7 @@ export default function CreateProjectSecondStep() {
                         </div>
                     )}
 
-                    {/* User Select Dropdown */}
+
                     <div className="mb-8" ref={dropdownRef}>
                         <p className="text-gray-900 dark:text-white text-sm font-medium leading-normal pb-2">Select Team Members</p>
                         <div className="relative">
@@ -206,7 +204,7 @@ export default function CreateProjectSecondStep() {
                                 {searchQuery && <span className="material-symbols-outlined text-gray-400">{isDropdownOpen ? 'expand_less' : 'expand_more'}</span>}
                             </div>
 
-                            {/* Dropdown List - only show when user is typing */}
+    
                             {isDropdownOpen && searchQuery.length > 0 && (
                                 <div className="absolute z-50 w-full mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-64 overflow-y-auto">
                                     {filteredUsers.length === 0 ? (
@@ -240,7 +238,7 @@ export default function CreateProjectSecondStep() {
                         </div>
                     </div>
 
-                    {/* Selected Members List */}
+          
                     {selectedMembers.length > 0 && (
                         <div className="space-y-4">
                             <h3 className="text-gray-900 dark:text-white text-lg font-bold leading-tight tracking-tight">Selected Members ({selectedMembers.length})</h3>

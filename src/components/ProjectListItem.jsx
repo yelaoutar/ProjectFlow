@@ -79,19 +79,19 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
       onClick={handleClick}
       className="relative flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 hover:shadow-lg transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
     >
-      {/* Project Image */}
+
       <div
         className="w-16 h-16 flex-shrink-0 bg-center bg-no-repeat bg-cover rounded-lg"
         style={{ backgroundImage: `url("${imageUrl}")` }}
       ></div>
 
-      {/* Project Info */}
+
       <div className="flex-1 min-w-0">
         <p className="text-slate-900 dark:text-white text-base font-medium leading-normal truncate">{title}</p>
         <p className="text-slate-500 dark:text-slate-400 text-sm font-normal leading-normal">{course}</p>
       </div>
 
-      {/* Leader */}
+
       <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
         {leaderImage ? (
           <div
@@ -106,13 +106,13 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
         <p className="text-slate-600 dark:text-slate-300 text-xs font-medium whitespace-nowrap">{leaderName || 'Unknown'}</p>
       </div>
 
-      {/* Due Date */}
+
       <div className="hidden md:flex flex-col items-end flex-shrink-0 w-24">
         <p className="text-slate-500 dark:text-slate-400 text-xs font-normal">Due</p>
         <p className="text-slate-700 dark:text-slate-300 text-sm font-medium">{dueDate}</p>
       </div>
 
-      {/* Progress */}
+
       <div className="flex flex-col gap-1 w-32 flex-shrink-0">
         <div className="flex justify-between items-center">
           <p className="text-slate-600 dark:text-slate-300 text-xs font-medium">Progress</p>
@@ -123,7 +123,6 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
         </div>
       </div>
 
-      {/* 3-dots menu - only for leader */}
       {isLeader && (
         <div className="relative flex-shrink-0">
           <button
@@ -146,7 +145,7 @@ const ProjectListItem = ({ id, title, course, dueDate, imageUrl, leaderName, lea
         </div>
       )}
 
-      {/* Arrow */}
+   
       <span className="material-symbols-outlined text-slate-400 dark:text-slate-500 flex-shrink-0">chevron_right</span>
     </div>
   );

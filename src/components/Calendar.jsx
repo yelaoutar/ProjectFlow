@@ -97,7 +97,7 @@ export default function Calendar() {
         <main className="flex-1 flex flex-col h-full overflow-hidden bg-background-light dark:bg-background-dark relative">
             <div className="flex-1 overflow-y-auto p-4 md:p-8">
                 <div className="max-w-[1400px] mx-auto flex flex-col h-full">
-                    {/* Header */}
+            
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                         <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export default function Calendar() {
                         </button>
                     </div>
 
-                    {/* Legend */}
+         
                     {projects.length > 0 && (
                         <div className="flex flex-wrap gap-3 mb-4">
                             {projects.map(project => (
@@ -133,16 +133,16 @@ export default function Calendar() {
                         </div>
                     )}
 
-                    {/* Calendar Grid */}
+              
                     <div className="flex flex-col bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex-1 overflow-hidden">
-                        {/* Days Header */}
+                     
                         <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
                             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                                 <div key={day} className="py-3 text-center text-sm font-semibold text-slate-500 uppercase tracking-wide">{day}</div>
                             ))}
                         </div>
 
-                        {/* Calendar Body */}
+                       
                         <div className="grid grid-cols-7 flex-1 divide-x divide-y divide-slate-200 dark:divide-slate-700">
                             {calendarDays.map((dayInfo, index) => {
                                 const dayProjects = getProjectsForDate(dayInfo.date);

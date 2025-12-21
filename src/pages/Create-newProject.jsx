@@ -7,7 +7,7 @@ export default function CreateNewProject() {
     const [isStep1Completed, setIsStep1Completed] = useState(false);
 
     const handleSetActiveStep = (step) => {
-        // If step 1 is completed, don't allow going back to step 1
+     
         if (step === 1 && isStep1Completed) {
             return;
         }

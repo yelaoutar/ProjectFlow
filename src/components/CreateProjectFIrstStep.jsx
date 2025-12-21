@@ -15,7 +15,6 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
     const { projectId } = useParams();
     const { projects, isLoading } = useSelector(state => state.projects);
 
-    // Get edit mode state from Redux
     const editMode = useSelector((state) => state.projectEditMode.mode);
     const projectToEdit = useSelector((state) => state.projectEditMode.projectToEdit);
     const originalData = useSelector((state) => state.projectEditMode.originalData);
@@ -33,7 +32,7 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
     const [isDragging, setIsDragging] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    // Handle initial state and refresh based on URL
+
     useEffect(() => {
         if (!isLoading) {
             if (projectId && (!projectToEdit || String(projectToEdit.id) !== String(projectId))) {
@@ -47,7 +46,7 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
         }
     }, [projectId, projectToEdit, projects, isLoading, dispatch, isEditMode]);
 
-    // Pre-fill form when in edit mode
+
     useEffect(() => {
         if (isEditMode && projectToEdit) {
             const formattedDate = projectToEdit.due_date
@@ -122,33 +121,31 @@ export default function CreateProjectFIrstStep({ setActiveStep }) {
         setIsSaving(true);
         try {
             if (isEditMode && projectToEdit) {
-                // Edit mode - send all fields via FormData to ensure backend validation passes
+              
                 const formData = new FormData();
 
                 formData.append('name', projectData.name);
                 formData.append('due_date', projectData.due_date);
                 formData.append('tag', projectData.tag);
 
-                // Add image logic - only if a new file is selected
+      
                 if (imageFile) {
                     formData.append('image_url', imageFile);
                 }
 
                 await modifyProject(token, projectToEdit.id, formData);
 
-                // Update Redux with the project data for step 2
                 dispatch(setProject.setProject({
                     id: projectToEdit.id,
                     ...projectData,
                     image_url: projectToEdit.image_url
                 }));
 
-                // Trigger projects refresh
                 dispatch(setProjects.triggerRefresh());
 
                 setActiveStep(2);
             } else {
-                // Create mode
+          
                 const formData = new FormData();
                 formData.append('name', projectData.name);
                 formData.append('due_date', projectData.due_date);
